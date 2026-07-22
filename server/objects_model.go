@@ -62,10 +62,14 @@ func (s *Service) getObjectsForDeletion(ctx context.Context,
 		onProgress(*stats)
 	}
 
-	// Then, get objects ready for deletion (marked > gracePeriod ago)
+	// Page through marked rows because they remain in the database until S3
+	// confirms deletion.
+	afterKey := ""
+
 	for {
 		objs, err := queries.GetObjectsReadyForDeletion(ctx, pg.GetObjectsReadyForDeletionParams{
 			GracePeriodSeconds: gracePeriod,
+			AfterKey:           afterKey,
 			LimitCount:         DeletionBatchSize,
 		})
 		if err != nil {
@@ -88,6 +92,8 @@ func (s *Service) getObjectsForDeletion(ctx context.Context,
 				return
 			}
 		}
+
+		afterKey = objs[len(objs)-1]
 	}
 }
 

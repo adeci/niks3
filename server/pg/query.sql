@@ -209,6 +209,8 @@ FROM objects
 WHERE first_deleted_at IS NOT NULL
   AND deleted_at IS NOT NULL
   AND first_deleted_at <= timezone('UTC', now()) - interval '1 second' * sqlc.arg(grace_period_seconds)::int
+  AND key > sqlc.arg(after_key)::text
+ORDER BY key
 LIMIT sqlc.arg(limit_count);
 
 -- name: GetClosureForShare :one
