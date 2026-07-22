@@ -676,9 +676,14 @@ func TestPinProtectsFromGC(t *testing.T) {
 	pinnedHash := strings.Split(filepath.Base(pinnedStorePath), "-")[0]
 	unpinnedHash := strings.Split(filepath.Base(unpinnedStorePath), "-")[0]
 
-	// Run garbage collection with force mode (immediate deletion)
-	_, err = c.RunGarbageCollection(ctx, "0s", "0s", true)
+	// A one-file closure has one narinfo, one listing, and one NAR object.
+	// Repeated counts mean the same database rows were offered more than once.
+	stats, err := c.RunGarbageCollection(ctx, "0s", "0s", true)
 	ok(t, err)
+
+	if stats.ObjectsDeletedAfterGracePeriod != 3 {
+		t.Fatalf("Expected exactly 3 unpinned objects to be deleted, got %d", stats.ObjectsDeletedAfterGracePeriod)
+	}
 
 	// Verify pinned closure still exists
 	var pinnedClosureCount int
